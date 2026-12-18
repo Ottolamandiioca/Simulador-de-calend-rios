@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Engenheiro de Calendários — Máquina do Tempo Orbital</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at 25% 0%, #0d1930 0%, #050812 58%, #020409 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    /* Sliders responsivos e confortáveis para toque */
+    input[type='range'] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type='range']::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.24);
+    }
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 22px;
+      width: 22px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      border: 3px solid #fef3c7;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.65);
+      margin-top: -7px;
+      transition: transform 0.15s ease;
+    }
+    input[type='range']::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type='range']::-moz-range-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.24);
+    }
+    input[type='range']::-moz-range-thumb {
+      height: 22px;
+      width: 22px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      border: 3px solid #fef3c7;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.65);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    @keyframes alertPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 146, 60, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(251, 146, 60, 0); }
+    }
+    .reform-pulse {
+      animation: alertPulse 2s infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Container Principal -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6 flex flex-col gap-4 sm:gap-5">
+
+    <!-- Cabeçalho -->
+    <header class="bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-xl">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            Astronomia Básica · FCT/UNESP
+          </span>
+          <span class="text-xs text-slate-400 font-medium">Simulador Interativo · Ciclo POE</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+          Engenheiro de Calendários: Máquina do Tempo Orbital
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Avance séculos na órbita da Terra e veja como frações contínuas, anos bissextos e a observação indígena sincronizam o céu ao tempo humano.
+        </p>
+      </div>
+
+      <!-- Camadas Culturais/Astronômicas + Roteiro POE -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="toggleTupiBtn" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border bg-slate-950/70 text-slate-300 border-slate-700 hover:bg-slate-800 flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/60" id="tupiDot"></span>
+          Roda Tupi-Guarani (Arajere)
+        </button>
+
+        <button id="toggleMetonicBtn" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border bg-slate-950/70 text-slate-300 border-slate-700 hover:bg-slate-800 flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400/60" id="metonicDot"></span>
+          Ciclo Metônico &amp; Lua
+        </button>
+
+        <button id="openPoeBtn" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition-all shadow-lg shadow-amber-500/20 flex items-center gap-1.5">
+          <span>🧪</span> Desafios POE
+        </button>
+      </div>
+    </header>
+
+    <!-- Banner Dinâmico (Alerta de Reforma de 1582 / Inversão de Estações / Sincronismo Metônico) -->
+    <div id="eventBanner" class="hidden rounded-2xl px-4 py-3.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all">
+      <div class="flex items-start sm:items-center gap-3">
+        <span id="eventIcon" class="text-2xl leading-none">⚠️</span>
+        <div>
+          <p id="eventTitle" class="text-sm font-bold"></p>
+          <p id="eventDesc" class="text-xs opacity-90 mt-0.5"></p>
+        </div>
+      </div>
+      <button id="reformActionBtn" class="hidden shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all shadow-md">
+        ⚡ Aplicar Reforma de 1582
+      </button>
+    </div>
+
+    <!-- Área Principal: Máquina do Tempo Orbital (Esquerda) + Painel de Engenharia (Direita) -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+
+      <!-- Coluna Esquerda (7 cols): Canvas Orbital + Controles Temporais -->
+      <section class="lg:col-span-7 bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-2xl p-4 flex flex-col gap-3.5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">Órbita Real (Ano Trópico = 365,24219 dias)</h2>
+            <p class="text-xs text-slate-400">Acompanhe onde a data civil <strong class="text-amber-300">"21 de Dezembro"</strong> cai nas estações do Hemisfério Sul.</p>
+          </div>
+          <span id="activeSystemBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">
+            Calendário Juliano (365 + 1/4)
+          </span>
+        </div>
+
+        <!-- Canvas da Órbita + Roda Tupi + Lua -->
+        <div id="orbitCanvasWrap" class="relative w-full h-[360px] sm:h-[430px] lg:h-[465px] rounded-xl overflow-hidden bg-slate-950 border border-slate-800/90">
+          <canvas id="orbitCanvas"></canvas>
+
+          <!-- HUD Superior Esquerdo: Contador da Máquina do Tempo -->
+          <div class="absolute top-3 left-3 bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 pointer-events-none">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Tempo Decorrido</div>
+            <div id="hudYears" class="text-xl sm:text-2xl font-extrabold text-white tabular-nums">Ano 0</div>
+            <div id="hudEraLabel" class="text-[11px] text-slate-400 tabular-nums">Marco inicial: Solstício de Verão</div>
+          </div>
+
+          <!-- HUD Superior Direito: Estação Real em "21 de Dezembro" -->
+          <div class="absolute top-3 right-3 bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 text-right pointer-events-none">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Em "21/Dez" faz:</div>
+            <div id="hudSeasonNow" class="text-base sm:text-lg font-extrabold text-amber-400">Verão (Sul)</div>
+            <div id="hudAstroDate" class="text-[11px] text-slate-300 tabular-nums">Céu real: 21/Dez</div>
+          </div>
+
+          <!-- HUD Inferior Direito: Mini Fase da Lua (quando camada Metônica está ligada) -->
+          <div id="moonHud" class="hidden absolute bottom-3 right-3 bg-slate-950/90 backdrop-blur-md border border-sky-500/40 rounded-xl px-3 py-2 flex items-center gap-2.5 pointer-events-none">
+            <canvas id="moonMiniCanvas" width="38" height="38" class="!w-9 !h-9 shrink-0"></canvas>
+            <div class="text-left">
+              <div class="text-[10px] uppercase tracking-wider text-sky-400 font-bold">Lua em 21/Dez</div>
+              <div id="hudMoonPhaseName" class="text-xs font-bold text-white">Lua Cheia</div>
+              <div id="hudLunations" class="text-[10px] text-slate-400 tabular-nums">0,00 lunações</div>
+            </div>
+          </div>
+
+          <!-- Legenda inferior esquerda -->
+          <div class="absolute bottom-3 left-3 flex flex-col gap-1 text-[10px] sm:text-[11px] text-slate-300 bg-slate-950/80 px-2.5 py-1.5 rounded-lg border border-slate-800 pointer-events-none">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Solstício Real (21/Dez)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 border border-white inline-block"></span> Terra na data civil "21/Dez"</span>
+          </div>
+        </div>
+
+        <!-- Controles da Máquina do Tempo -->
+        <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3.5 space-y-3">
+          <!-- Slider de Anos -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-300">Linha do Tempo (0 a 4.000 anos)</span>
+              <span id="driftSummaryMini" class="font-bold text-amber-300 tabular-nums">Defasagem: 0,0 dias</span>
+            </div>
+            <input id="yearSlider" type="range" min="0" max="4000" step="1" value="0" class="w-full" />
+          </div>
+
+          <!-- Botões de Play, Velocidade e Saltos Temporais -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="playPauseBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-all shadow-md shadow-emerald-500/20 flex items-center gap-1.5">
+                <span>▶</span> Avançar Tempo
+              </button>
+              <button id="speedBtn" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition-all tabular-nums" title="Alterar velocidade da simulação">
+                60 anos/s
+              </button>
+              <button id="resetBtn" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">
+                ↺ Ano 0
+              </button>
+            </div>
+
+            <!-- Saltos Discretos -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button data-jump="1" class="jump-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">+1</button>
+              <button data-jump="19" class="jump-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 transition-all" title="Um Ciclo Metônico completo">+19 (Metônico)</button>
+              <button data-jump="100" class="jump-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">+100</button>
+              <button data-jump="500" class="jump-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">+500</button>
+              <button data-jump="1000" class="jump-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 transition-all">+1.000</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Coluna Direita (5 cols): Seletor de Calendário + Engenharia Própria + Telemetria -->
+      <section class="lg:col-span-5 flex flex-col gap-4 sm:gap-5">
+
+        <!-- Card 1: Regra do Calendário (Sistemas Históricos + Fração Própria) -->
+        <div class="bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 shadow-xl">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">1. Escolha a Regra do Calendário</h2>
+            <p class="text-xs text-slate-400">Cada calendário é uma tentativa matemática de aproximar <strong>365,24219 dias</strong>.</p>
+          </div>
+
+          <div id="calendarButtons" class="grid grid-cols-2 gap-2">
+            <button data-cal="fixed" class="cal-btn text-left p-2.5 rounded-xl border transition-all bg-slate-950/70 border-slate-800 hover:border-slate-600">
+              <div class="text-xs font-bold text-white">Fixo (Egípcio)</div>
+              <div class="text-[11px] text-slate-400 tabular-nums">365 d · sem bissexto</div>
+            </button>
+            <button data-cal="lunar" class="cal-btn text-left p-2.5 rounded-xl border transition-all bg-slate-950/70 border-slate-800 hover:border-slate-600">
+              <div class="text-xs font-bold text-white">Lunar (Islâmico)</div>
+              <div class="text-[11px] text-slate-400 tabular-nums">≈ 354,37 d · 12 luas</div>
+            </button>
+            <button data-cal="julian" class="cal-btn text-left p-2.5 rounded-xl border transition-all bg-amber-500/15 border-amber-400 shadow-md">
+              <div class="text-xs font-bold text-amber-300">Juliano (45 a.C.)</div>
+              <div class="text-[11px] text-amber-100/80 tabular-nums">365 + 1/4 = 365,25 d</div>
+            </button>
+            <button data-cal="persian" class="cal-btn text-left p-2.5 rounded-xl border transition-all bg-slate-950/70 border-slate-800 hover:border-slate-600">
+              <div class="text-xs font-bold text-white">Persa (Jalali)</div>
+              <div class="text-[11px] text-slate-400 tabular-nums">365 + 8/33 ≈ 365,2424 d</div>
+            </button>
+            <button data-cal="gregorian" class="cal-btn text-left p-2.5 rounded-xl border transition-all bg-slate-950/70 border-slate-800 hover:border-slate-600">
+              <div class="text-xs font-bold text-white">Gregoriano (1582)</div>
+              <div class="text-[11px] text-slate-400 tabular-nums">365 + 97/400 = 365,2425 d</div>
+            </button>
+            <button data-cal="custom" class="cal-btn text-left p-2.5 rounded-xl border transition-all bg-slate-950/70 border-slate-800 hover:border-slate-600">
+              <div class="text-xs font-bold text-emerald-300">🛠️ Fração Própria</div>
+              <div class="text-[11px] text-slate-400 tabular-nums">Crie k bissextos / N anos</div>
+            </button>
+          </div>
+
+          <!-- Laboratório de Fração Própria (abre ao clicar em Fração Própria) -->
+          <div id="customFractionPanel" class="hidden bg-emerald-950/30 border border-emerald-500/35 rounded-xl p-3 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-300">Engenharia de Anos Bissextos: 365 + k / N</span>
+              <span id="customDecimalBadge" class="text-xs font-extrabold text-white bg-emerald-500/20 px-2 py-0.5 rounded-md tabular-nums">365,24219 d</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="customK" class="flex justify-between text-[11px] text-slate-300 mb-1">
+                  <span>Bissextos (k)</span>
+                  <strong id="customKVal" class="text-emerald-300 tabular-nums">31</strong>
+                </label>
+                <input id="customK" type="range" min="0" max="120" value="31" class="w-full" />
+              </div>
+              <div>
+                <label for="customN" class="flex justify-between text-[11px] text-slate-300 mb-1">
+                  <span>Ciclo em anos (N)</span>
+                  <strong id="customNVal" class="text-emerald-300 tabular-nums">128</strong>
+                </label>
+                <input id="customN" type="range" min="1" max="500" value="128" class="w-full" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mr-1">Frações contínuas:</span>
+              <button data-k="1" data-n="4" class="cf-preset px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">1/4</button>
+              <button data-k="7" data-n="29" class="cf-preset px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">7/29</button>
+              <button data-k="8" data-n="33" class="cf-preset px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">8/33</button>
+              <button data-k="31" data-n="128" class="cf-preset px-2 py-1 rounded-md text-[11px] font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40">31/128 (Recorde!)</button>
+            </div>
+          </div>
+
+          <!-- Descrição Didática do Calendário Ativo -->
+          <div id="calendarInfoBox" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 leading-relaxed">
+          </div>
+        </div>
+
+        <!-- Card 2: Telemetria de Erro e Incomensurabilidade -->
+        <div class="bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 shadow-xl">
+          <h2 class="text-sm sm:text-base font-bold text-white">2. Diagnóstico Astronômico em Tempo Real</h2>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-[11px] text-slate-400 font-medium">Ano do Calendário</div>
+              <div id="statCalLen" class="text-sm sm:text-base font-bold text-white tabular-nums">365,25000 d</div>
+            </div>
+            <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-[11px] text-slate-400 font-medium">Erro por Ano</div>
+              <div id="statErrYear" class="text-sm sm:text-base font-bold text-amber-300 tabular-nums">+11 min 15 s</div>
+            </div>
+            <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-[11px] text-slate-400 font-medium">Defasagem Acumulada</div>
+              <div id="statDriftDays" class="text-sm sm:text-base font-extrabold text-sky-300 tabular-nums">0,0 dias</div>
+            </div>
+            <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-[11px] text-slate-400 font-medium">Solstício Real cai em</div>
+              <div id="statRealSolstice" class="text-sm sm:text-base font-bold text-emerald-300 tabular-nums">21 de Dezembro</div>
+            </div>
+          </div>
+
+          <!-- Painel Sincronizador Metônico & Tupi -->
+          <div id="extraLayerInfo" class="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-sky-300">Ciclo Metônico (19 anos ≈ 235 lunações)</span>
+              <span id="metonicSyncBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/20 text-sky-200 tabular-nums">Fase: 100% (Cheia)</span>
+            </div>
+            <p id="metonicExplain" class="text-[11px] text-slate-400 leading-relaxed">
+              Clique em <strong>+19 (Metônico)</strong> para ver a Lua retornar exatamente à mesma fase no mesmo dia do ano solar — o segredo astronômico por trás da data móvel da Páscoa!
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Seção Inferior: Placar Comparativo das Frações Contínuas no Ano Atual -->
+    <section class="bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-white">Placar de Precisão no <span id="tableYearTitle" class="text-amber-300">Ano 0</span></h3>
+          <p class="text-xs text-slate-400">Compare simultaneamente como todos os sistemas de calendário se comportam após o mesmo número de anos.</p>
+        </div>
+        <span class="text-xs text-slate-400 bg-slate-950/80 px-2.5 py-1 rounded-lg border border-slate-800 tabular-nums">
+          Alvo astronômico: 365,24219 dias
+        </span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-800">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-slate-950/90 text-slate-300 text-xs uppercase tracking-wider">
+            <tr>
+              <th class="px-3 py-2.5">Calendário</th>
+              <th class="px-3 py-2.5">Fração / Regra</th>
+              <th class="px-3 py-2.5">Duração Média</th>
+              <th class="px-3 py-2.5">1 dia de erro a cada</th>
+              <th class="px-3 py-2.5">Defasagem Atual</th>
+              <th class="px-3 py-2.5">Estação em "21/Dez"</th>
+            </tr>
+          </thead>
+          <tbody id="comparisonTableBody" class="divide-y divide-slate-800/80 bg-slate-900/40 text-slate-200">
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast de Notificação (substitui alert()) -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 border border-amber-500/45 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-medium max-w-sm">
+  </div>
+
+  <!-- Modal Roteiro POE (Ensino Médio / Apresentação ao Vivo) -->
+  <div id="poeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Transposição Didática · Ensino Médio</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white mt-0.5">Desafios Investigativos — Ciclo POE</h2>
+        </div>
+        <button id="closePoeBtn" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all" aria-label="Fechar">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        Use estes quatro experimentos prontos durante o seminário (ou em sala de aula): peça para a turma <strong>Prever</strong> antes de clicar, depois <strong>Observe</strong> a órbita em câmera rápida e conduza o <strong>Explicar</strong>.
+      </p>
+
+      <div class="space-y-3">
+        <!-- Desafio 1 -->
+        <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-amber-300">Desafio 1 — O Natal no Inverno (Sem Anos Bissextos)</h3>
+            <button data-challenge="1" class="run-challenge px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition-all">Rodar 754 anos</button>
+          </div>
+          <p class="text-xs text-slate-300"><strong>Prever:</strong> Se ignorarmos as quase 6 horas extras do ano e usarmos sempre 365 dias, quanto tempo leva para o Natal (verão no Brasil) cair no pleno auge do inverno?</p>
+          <p class="text-xs text-slate-400"><strong>Explicar:</strong> Perdendo ~0,2422 dia por ano, em apenas <strong>~754 anos</strong> o calendário acumula meio ano de atraso (182,6 dias) — invertendo totalmente as estações!</p>
+        </div>
+
+        <!-- Desafio 2 -->
+        <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-orange-300">Desafio 2 — Os 10 Dias que Sumiram em 1582</h3>
+            <button data-challenge="2" class="run-challenge px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-500 text-slate-950 hover:bg-orange-400 transition-all">Simular 325 → 1582</button>
+          </div>
+          <p class="text-xs text-slate-300"><strong>Prever:</strong> Um erro de apenas 11 minutos por ano no Calendário Juliano faz alguma diferença prática na história?</p>
+          <p class="text-xs text-slate-400"><strong>Explicar:</strong> Entre o Concílio de Niceia (325 d.C.) e 1582 (1.257 anos), 11 minutos/ano somaram <strong>~10 dias inteiros</strong>, deslocando o equinócio de 21/Mar para 11/Mar e obrigando Gregório XIII a pular de 4 para 15 de outubro!</p>
+        </div>
+
+        <!-- Desafio 3 -->
+        <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-emerald-300">Desafio 3 — Engenharia Matemática: Batendo o Gregoriano!</h3>
+            <button data-challenge="3" class="run-challenge px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition-all">Testar 31/128 em 3.500 anos</button>
+          </div>
+          <p class="text-xs text-slate-300"><strong>Prever:</strong> É possível inventar uma regra de anos bissextos mais simples e mais precisa do que o nosso calendário atual (97/400)?</p>
+          <p class="text-xs text-slate-400"><strong>Explicar:</strong> Sim! Tanto o Calendário Persa (<strong>8/33</strong>) quanto a fração contínua <strong>31/128</strong> (erro de 1 dia a cada 400 mil anos!) superam o Gregoriano em precisão matemática.</p>
+        </div>
+
+        <!-- Desafio 4 -->
+        <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-sky-300">Desafio 4 — Etnoastronomia Tupi-Guarani &amp; Ciclo Metônico</h3>
+            <button data-challenge="4" class="run-challenge px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 hover:bg-sky-400 transition-all">Ativar Camadas + 33 anos</button>
+          </div>
+          <p class="text-xs text-slate-300"><strong>Prever:</strong> Por que o calendário lunar islâmico gira pelas estações em 33 anos, enquanto o calendário Tupi-Guarani (<em>Arajere</em>) permanece sempre sincronizado com as chuvas e colheitas?</p>
+          <p class="text-xs text-slate-400"><strong>Explicar:</strong> Um calendário puramente lunar (354,37 d) defasa ~11 dias/ano. Já os povos Tupi-Guarani recalibram o ciclo natural observando diretamente o <strong>nascer helíaco das Plêiades (Ceuci)</strong> e a sombra do gnômon — exatamente como calendários lunissolares usam o Ciclo Metônico (19 anos = 235 luas) para sincronizar Sol e Lua.</p>
+        </div>
+      </div>
+
+      <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">
+        <strong>Alfabetização Crítica (Limites do Modelo):</strong> Este simulador usa o <em>ano trópico médio</em> constante (365,24219 dias). Na escala de dezenas de milhares de anos, a precessão dos equinócios e pequenas perturbações gravitacionais alteram lentamente a duração das estações e do próprio ano trópico.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ENGENHEIRO DE CALENDÁRIOS — MÁQUINA DO TEMPO ORBITAL
+     * Simula a incomensurabilidade entre dia solar (24h), mês sinódico (29,53059 d)
+     * e ano trópico (365,24219 d), comparando aproximações por frações contínuas,
+     * Reforma Gregoriana de 1582, Ciclo Metônico e Etnoastronomia Tupi-Guarani.
+     * ============================================================================
+     */
+
+    // Constantes astronômicas de alta precisão
+    const TROPICAL_YEAR = 365.24219; // 365d 5h 48m 45.2s
+    const SYNODIC_MONTH = 29.53058885; // Lunação média (dias)
+    const LUNAR_YEAR = 12 * SYNODIC_MONTH; // 354.367066 dias
+    const START_DOY = 355; // 21 de Dezembro (Solstício de Verão no Hemisfério Sul)
+
+    // Meses para conversão de dia do ano em data legível
+    const MONTHS = [
+      { name: 'Janeiro', short: 'Jan', days: 31 },
+      { name: 'Fevereiro', short: 'Fev', days: 28 },
+      { name: 'Março', short: 'Mar', days: 31 },
+      { name: 'Abril', short: 'Abr', days: 30 },
+      { name: 'Maio', short: 'Mai', days: 31 },
+      { name: 'Junho', short: 'Jun', days: 30 },
+      { name: 'Julho', short: 'Jul', days: 31 },
+      { name: 'Agosto', short: 'Ago', days: 31 },
+      { name: 'Setembro', short: 'Set', days: 30 },
+      { name: 'Outubro', short: 'Out', days: 31 },
+      { name: 'Novembro', short: 'Nov', days: 30 },
+      { name: 'Dezembro', short: 'Dez', days: 31 },
+    ];
+
+    // Definição dos sistemas de calendários
+    const CALENDARS = {
+      fixed: {
+        id: 'fixed',
+        name: 'Fixo (Egípcio)',
+        rule: '365 + 0/1',
+        length: () => 365.0,
+        badge: 'Fixo (365 dias exatos)',
+        desc: 'Sem anos bissextos: falta quase 1/4 de dia todo ano (-5h 48m 45s). A data "21 de Dezembro" recua pelo ano e cai em pleno Inverno após ~754 anos (o antigo "ano vago" egípcio).',
+      },
+      lunar: {
+        id: 'lunar',
+        name: 'Lunar (Islâmico)',
+        rule: '12 × 29,5306 d',
+        length: () => LUNAR_YEAR,
+        badge: 'Lunar (≈ 354,37 dias)',
+        desc: 'Baseado exclusivamente em 12 ciclos da Lua. Fica ~10,88 dias mais curto que o ano solar: a fase da Lua na data nunca muda, mas o mês gira por todas as 4 estações a cada ≈ 33 anos!',
+      },
+      julian: {
+        id: 'julian',
+        name: 'Juliano (45 a.C.)',
+        rule: '365 + 1/4',
+        length: () => 365.25,
+        badge: 'Juliano (365 + 1/4)',
+        desc: 'Primeira grande aproximação por fração contínua (1 bissexto a cada 4 anos). Excede o ano trópico em +11 min 15 s por ano — erro que acumulou 10 dias entre 325 d.C. e 1582, motivando a Reforma Gregoriana.',
+      },
+      persian: {
+        id: 'persian',
+        name: 'Persa (Jalali)',
+        rule: '365 + 8/33',
+        length: () => 365 + 8 / 33,
+        badge: 'Persa / Jalali (365 + 8/33)',
+        desc: 'Calculado no século XI por Omar Khayyam usando a fração contínua 8/33 (8 bissextos a cada 33 anos). Com 365,24242 dias, é historicamente ainda mais preciso que o Calendário Gregoriano!',
+      },
+      gregorian: {
+        id: 'gregorian',
+        name: 'Gregoriano (1582)',
+        rule: '365 + 97/400',
+        length: () => 365 + 97 / 400,
+        badge: 'Gregoriano (365 + 97/400)',
+        desc: 'Nosso calendário civil atual: remove 3 anos bissextos a cada 400 anos (anos seculares não divisíveis por 400, como 1900 e 2100). Acumula apenas 1 dia de erro a cada ≈ 3.226 anos.',
+      },
+      custom: {
+        id: 'custom',
+        name: 'Fração Própria',
+        rule: () => `365 + ${state.customK}/${state.customN}`,
+        length: () => 365 + state.customK / Math.max(1, state.customN),
+        badge: () => `Engenharia Própria (365 + ${state.customK}/${state.customN})`,
+        desc: 'Teste suas próprias regras de anos bissextos! Tente aproximar 0,24219 com frações contínuas como 1/4, 7/29, 8/33 ou 31/128 (proposta de Mädler: 1 dia de erro a cada 400.000 anos!).',
+      },
+    };
+
+    // Estrelas fixas de fundo (geradas uma única vez para suavidade)
+    const STARS = Array.from({ length: 95 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.4 + 0.3,
+      a: Math.random() * 0.65 + 0.2,
+    }));
+
+    // Estado reativo da simulação
+    const state = {
+      calendarId: 'julian',
+      yearsElapsed: 0, // Pode ser fracionário durante animação suave
+      customK: 31,
+      customN: 128,
+      showTupiLayer: false,
+      showMetonicLayer: false,
+      isPlaying: false,
+      speeds: [15, 60, 200, 500],
+      speedIndex: 1, // 60 anos/s padrão
+      targetStopYear: null, // Usado pelos desafios POE para animar até um ano específico
+      lastFrameTime: 0,
+    };
+
+    const dom = {};
+
+    /**
+     * Retorna a duração média do ano para um calendário dado.
+     */
+    function getCalLength(calId) {
+      return CALENDARS[calId].length();
+    }
+
+    /**
+     * Converte um dia do ano (qualquer número real, envolto em 1..365) em data legível.
+     */
+    function doyToDate(doyFloat) {
+      let d = ((Math.round(doyFloat) - 1) % 365 + 365) % 365 + 1;
+      for (let i = 0; i < MONTHS.length; i++) {
+        if (d <= MONTHS[i].days) {
+          return {
+            full: `${String(d).padStart(2, '0')} de ${MONTHS[i].name}`,
+            short: `${String(d).padStart(2, '0')}/${MONTHS[i].short}`,
+            doy: d,
+          };
+        }
+        d -= MONTHS[i].days;
+      }
+      return { full: '31 de Dezembro', short: '31/Dez', doy: 365 };
+    }
+
+    /**
+     * Retorna a estação no Hemisfério Sul a partir do ângulo orbital em graus
+     * (0° = Solstício de Verão 21/Dez; 90° = Equinócio Outono; 180° = Inverno; 270° = Primavera).
+     */
+    function angleToSeasonSH(deg) {
+      const a = ((deg % 360) + 360) % 360;
+      if (a >= 0 && a < 90) return { name: 'Verão (Sul)', short: 'Verão', tupi: 'Ára Haku', color: '#fb923c', textClass: 'text-orange-400' };
+      if (a >= 90 && a < 180) return { name: 'Outono (Sul)', short: 'Outono', tupi: 'Ára Kui', color: '#facc15', textClass: 'text-amber-300' };
+      if (a >= 180 && a < 270) return { name: 'Inverno (Sul)', short: 'Inverno', tupi: 'Ára Ro\'y', color: '#38bdf8', textClass: 'text-sky-400' };
+      return { name: 'Primavera (Sul)', short: 'Primavera', tupi: 'Ára Poty', color: '#34d399', textClass: 'text-emerald-400' };
+    }
+
+    /**
+     * Formata o erro anual em dias, horas, minutos ou segundos legíveis.
+     */
+    function formatAnnualError(errDays) {
+      const sign = errDays >= 0 ? '+' : '−';
+      const absDays = Math.abs(errDays);
+      if (absDays >= 1) {
+        return `${sign}${absDays.toFixed(2).replace('.', ',')} dias/ano`;
+      }
+      const totalSec = absDays * 86400;
+      if (totalSec >= 3600) {
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.round((totalSec % 3600) / 60);
+        return `${sign}${h}h ${String(m).padStart(2, '0')}m`;
+      }
+      if (totalSec >= 60) {
+        const m = Math.floor(totalSec / 60);
+        const s = Math.round(totalSec % 60);
+        return `${sign}${m} min ${String(s).padStart(2, '0')} s`;
+      }
+      return `${sign}${totalSec.toFixed(1).replace('.', ',')} seg`;
+    }
+
+    /**
+     * Formata quantos anos leva para acumular 1 dia inteiro de erro.
+     */
+    function formatYearsPerDayError(errDays) {
+      const abs = Math.abs(errDays);
+      if (abs < 1e-7) return '∞ (Exato)';
+      const yrs = 1 / abs;
+      if (yrs < 1) return `${(yrs * 12).toFixed(1).replace('.', ',')} meses`;
+      if (yrs >= 100000) return `${Math.round(yrs / 1000).toLocaleString('pt-BR')} mil anos`;
+      return `${Math.round(yrs).toLocaleString('pt-BR')} anos`;
+    }
+
+    /**
+     * Calcula todos os parâmetros orbitais e lunares para um calendário em determinado ano.
+     */
+    function computeCalendarMetrics(calId, years) {
+      const calLen = getCalLength(calId);
+      const errPerYear = calLen - TROPICAL_YEAR; // Positivo = calendário longo demais
+      const driftDays = years * errPerYear; // Defasagem acumulada em dias
+
+      // Posição orbital da Terra quando o calendário marca "21 de Dezembro"
+      // 0° = Solstício de Verão real (21/Dez), sentido anti-horário (Verão -> Outono -> Inverno -> Primavera)
+      const driftFraction = driftDays / TROPICAL_YEAR;
+      const orbitDeg = ((driftFraction * 360) % 360 + 360) % 360;
+
+      // Data astronômica real do céu quando o calendário diz "21 de Dezembro"
+      const astroDoyOnDec21 = START_DOY + driftDays;
+      const astroDateOnDec21 = doyToDate(astroDoyOnDec21);
+
+      // Data civil em que o verdadeiro Solstício de Verão acontece no calendário
+      const realSolsticeCivilDate = doyToDate(START_DOY - driftDays);
+
+      const seasonOnDec21 = angleToSeasonSH(orbitDeg);
+
+      // Cálculo da fase da Lua (iniciando em Lua Cheia = 0.50 no Ano 0)
+      const totalElapsedDays = years * calLen;
+      const lunations = totalElapsedDays / SYNODIC_MONTH;
+      const phaseFrac = ((0.5 + lunations) % 1 + 1) % 1; // 0 = Nova, 0.25 = Crescente, 0.5 = Cheia, 0.75 = Minguante
+      const illumination = 0.5 * (1 - Math.cos(phaseFrac * Math.PI * 2)); // 0..1
+
+      let moonName = 'Lua Cheia';
+      if (phaseFrac < 0.06 || phaseFrac >= 0.94) moonName = 'Lua Nova';
+      else if (phaseFrac < 0.19) moonName = 'Crescente Côncava';
+      else if (phaseFrac < 0.31) moonName = 'Quarto Crescente';
+      else if (phaseFrac < 0.44) moonName = 'Crescente Gibosa';
+      else if (phaseFrac < 0.56) moonName = 'Lua Cheia';
+      else if (phaseFrac < 0.69) moonName = 'Minguante Gibosa';
+      else if (phaseFrac < 0.81) moonName = 'Quarto Minguante';
+      else moonName = 'Minguante Côncava';
+
+      return {
+        calLen,
+        errPerYear,
+        driftDays,
+        orbitDeg,
+        astroDateOnDec21,
+        realSolsticeCivilDate,
+        seasonOnDec21,
+        totalElapsedDays,
+        lunations,
+        phaseFrac,
+        illumination,
+        moonName,
+      };
+    }
+
+    /**
+     * Exibe toast discreto sem usar alert().
+     */
+    let toastTimeout = null;
+    function showToast(msg) {
+      dom.toastBox.textContent = msg;
+      dom.toastBox.classList.remove('translate-y-20', 'opacity-0');
+      dom.toastBox.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        dom.toastBox.classList.add('translate-y-20', 'opacity-0');
+        dom.toastBox.classList.remove('translate-y-0', 'opacity-100');
+      }, 3600);
+    }
+
+    /**
+     * Ajusta resolução do canvas conforme tamanho do container e DPR.
+     */
+    function resizeCanvas(canvas, container) {
+      const rect = container.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    /**
+     * Desenha a fase atual da Lua no mini canvas do HUD Metônico.
+     */
+    function drawMiniMoon(phaseFrac) {
+      const ctx = dom.moonMiniCanvas.getContext('2d');
+      const size = 38;
+      const r = 15;
+      const cx = size / 2;
+      const cy = size / 2;
+
+      ctx.clearRect(0, 0, size, size);
+
+      // Disco escuro base
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Iluminação aproximada por dois semicírculos + elipse do terminador
+      const p = ((phaseFrac % 1) + 1) % 1;
+      const litColor = '#fef08a';
+      const darkColor = '#0f172a';
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 0.5, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (p < 0.5) {
+        // Crescente até Cheia: lado esquerdo iluminado (Hemisfério Sul: C de crescente aponta p/ esquerda!)
+        ctx.fillStyle = litColor;
+        ctx.fillRect(cx - r, cy - r, r, r * 2);
+        const rx = Math.abs(Math.cos(p * Math.PI * 2)) * r;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, r, 0, 0, Math.PI * 2);
+        ctx.fillStyle = p < 0.25 ? darkColor : litColor;
+        ctx.fill();
+      } else {
+        // Cheia até Minguante: lado direito iluminado
+        ctx.fillStyle = litColor;
+        ctx.fillRect(cx, cy - r, r, r * 2);
+        const rx = Math.abs(Math.cos(p * Math.PI * 2)) * r;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, r, 0, 0, Math.PI * 2);
+        ctx.fillStyle = p < 0.75 ? litColor : darkColor;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Renderiza o Canvas Principal: Órbita, Estações Reais, Roda Tupi-Guarani,
+     * Arco de Defasagem, Terra na data "21/Dez" e Lua (opcional).
+     */
+    function drawOrbitCanvas(m) {
+      const { ctx, w, h } = resizeCanvas(dom.orbitCanvas, dom.orbitCanvasWrap);
+
+      // 1. Fundo espacial escuro estrelado
+      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      bgGrad.addColorStop(0, '#0c1730');
+      bgGrad.addColorStop(0.55, '#060c1a');
+      bgGrad.addColorStop(1, '#02040a');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Estrelas fixas
+      STARS.forEach((s) => {
+        ctx.fillStyle = `rgba(226, 232, 240, ${s.a})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      const minDim = Math.min(w, h);
+      const orbitR = state.showTupiLayer ? minDim * 0.285 : minDim * 0.345;
+      const tupiInnerR = orbitR + 24;
+      const tupiOuterR = orbitR + 48;
+
+      // Mapeamento de ângulo orbital (0° = Topo = 21/Dez, sentido anti-horário) para ângulo do Canvas
+      // Canvas: -PI/2 é topo; diminuir o ângulo anda no sentido anti-horário!
+      const orbitDegToCanvasRad = (deg) => -Math.PI / 2 - (deg * Math.PI) / 180;
+
+      // 2. Camada Opcional: Roda Etnoastronômica Tupi-Guarani (Arajere — 12 Luas)
+      if (state.showTupiLayer) {
+        const tupiSeasons = [
+          { start: 0, end: 90, name: 'ÁRA HAKU (Verão)', fill: 'rgba(249, 115, 22, 0.20)', stroke: 'rgba(251, 146, 60, 0.55)', text: '#fdba74' },
+          { start: 90, end: 180, name: 'ÁRA KUI (Outono)', fill: 'rgba(234, 179, 8, 0.17)', stroke: 'rgba(250, 204, 21, 0.50)', text: '#fde047' },
+          { start: 180, end: 270, name: "ÁRA RO'Y (Inverno)", fill: 'rgba(56, 189, 248, 0.18)', stroke: 'rgba(56, 189, 248, 0.55)', text: '#7dd3fc' },
+          { start: 270, end: 360, name: 'ÁRA POTY (Primavera)', fill: 'rgba(16, 185, 129, 0.18)', stroke: 'rgba(52, 211, 153, 0.55)', text: '#6ee7b7' },
+        ];
+
+        // Desenhar os 4 setores do Arajere
+        tupiSeasons.forEach((sec) => {
+          const aStart = orbitDegToCanvasRad(sec.start);
+          const aEnd = orbitDegToCanvasRad(sec.end);
+          ctx.beginPath();
+          ctx.arc(cx, cy, tupiOuterR, aStart, aEnd, true);
+          ctx.arc(cx, cy, tupiInnerR, aEnd, aStart, false);
+          ctx.closePath();
+          ctx.fillStyle = sec.fill;
+          ctx.fill();
+          ctx.strokeStyle = sec.stroke;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          // Rótulo no centro de cada arco Tupi
+          const midRad = orbitDegToCanvasRad((sec.start + sec.end) / 2);
+          const lblR = (tupiInnerR + tupiOuterR) / 2;
+          ctx.save();
+          ctx.translate(cx + lblR * Math.cos(midRad), cy + lblR * Math.sin(midRad));
+          let rot = midRad + Math.PI / 2;
+          if (Math.sin(midRad) > 0.1) rot += Math.PI;
+          ctx.rotate(rot);
+          ctx.fillStyle = sec.text;
+          ctx.font = `700 ${minDim < 380 ? 8 : 9.5}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sec.name, 0, 0);
+          ctx.restore();
+        });
+
+        // Divisões das 12 Luas ao redor do anel
+        for (let i = 0; i < 12; i++) {
+          const ang = orbitDegToCanvasRad(i * 30);
+          ctx.beginPath();
+          ctx.moveTo(cx + tupiInnerR * Math.cos(ang), cy + tupiInnerR * Math.sin(ang));
+          ctx.lineTo(cx + tupiOuterR * Math.cos(ang), cy + tupiOuterR * Math.sin(ang));
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(248, 250, 252, 0.55)' : 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = i % 3 === 0 ? 1.5 : 1;
+          ctx.stroke();
+        }
+
+        // Marcador das Plêiades (Ceuci / Seixu) — nascer helíaco no início de junho (~165° desde 21/Dez)
+        const pleiadesRad = orbitDegToCanvasRad(165);
+        const px = cx + (tupiOuterR + 10) * Math.cos(pleiadesRad);
+        const py = cy + (tupiOuterR + 10) * Math.sin(pleiadesRad);
+        // Pequeno aglomerado de 5 estrelinhas azuis
+        [
+          [0, 0], [-3, -2], [3, -1], [-1, 3], [3, 2],
+        ].forEach(([dx, dy]) => {
+          ctx.beginPath();
+          ctx.arc(px + dx, py + dy, 1.4, 0, Math.PI * 2);
+          ctx.fillStyle = '#bae6fd';
+          ctx.fill();
+        });
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('Plêiades (Ceuci) · Ano Novo', px - 8, py + 4);
+      }
+
+      // 3. Setores das 4 Estações Astronômicas Reais (Hemisfério Sul)
+      const seasonSectors = [
+        { start: 0, end: 90, label: 'VERÃO', color: 'rgba(249, 115, 22, 0.11)', border: 'rgba(251, 146, 60, 0.35)', text: 'rgba(253, 186, 116, 0.85)' },
+        { start: 90, end: 180, label: 'OUTONO', color: 'rgba(234, 179, 8, 0.08)', border: 'rgba(250, 204, 21, 0.28)', text: 'rgba(254, 240, 138, 0.80)' },
+        { start: 180, end: 270, label: 'INVERNO', color: 'rgba(56, 189, 248, 0.11)', border: 'rgba(56, 189, 248, 0.35)', text: 'rgba(125, 211, 252, 0.85)' },
+        { start: 270, end: 360, label: 'PRIMAVERA', color: 'rgba(16, 185, 129, 0.09)', border: 'rgba(52, 211, 153, 0.30)', text: 'rgba(110, 231, 183, 0.82)' },
+      ];
+
+      seasonSectors.forEach((s) => {
+        const aStart = orbitDegToCanvasRad(s.start);
+        const aEnd = orbitDegToCanvasRad(s.end);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, orbitR, aStart, aEnd, true);
+        ctx.closePath();
+        ctx.fillStyle = s.color;
+        ctx.fill();
+
+        // Rótulo interno da estação
+        const midRad = orbitDegToCanvasRad((s.start + s.end) / 2);
+        const rTxt = orbitR * 0.62;
+        ctx.fillStyle = s.text;
+        ctx.font = `700 ${minDim < 380 ? 10 : 11}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(s.label, cx + rTxt * Math.cos(midRad), cy + rTxt * Math.sin(midRad));
+      });
+
+      // Eixos dos Solstícios e Equinócios (cruz astronômica)
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - orbitR);
+      ctx.lineTo(cx, cy + orbitR);
+      ctx.moveTo(cx - orbitR, cy);
+      ctx.lineTo(cx + orbitR, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Anel orbital principal
+      ctx.beginPath();
+      ctx.arc(cx, cy, orbitR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 4. Rótulos dos 4 Marcos Astronômicos Reais (quando a camada Tupi não está sobrepondo)
+      const milestones = [
+        { deg: 0, label: 'Solst. Verão (21/Dez)', dx: 0, dy: -16, align: 'center', color: '#fbbf24' },
+        { deg: 90, label: 'Equinócio (20/Mar)', dx: -12, dy: 0, align: 'right', color: '#cbd5e1' },
+        { deg: 180, label: 'Solst. Inverno (21/Jun)', dx: 0, dy: 18, align: 'center', color: '#7dd3fc' },
+        { deg: 270, label: 'Equinócio (22/Set)', dx: 12, dy: 0, align: 'left', color: '#cbd5e1' },
+      ];
+      milestones.forEach((ms) => {
+        const rad = orbitDegToCanvasRad(ms.deg);
+        const mx = cx + orbitR * Math.cos(rad);
+        const my = cy + orbitR * Math.sin(rad);
+
+        ctx.beginPath();
+        ctx.arc(mx, my, ms.deg === 0 ? 5.5 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = ms.deg === 0 ? '#facc15' : '#94a3b8';
+        ctx.fill();
+
+        if (!state.showTupiLayer) {
+          ctx.fillStyle = ms.color;
+          ctx.font = `600 ${minDim < 380 ? 10 : 11}px Inter, sans-serif`;
+          ctx.textAlign = ms.align;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ms.label, mx + ms.dx, my + ms.dy);
+        }
+      });
+
+      // 5. Arco luminoso de defasagem acumulada (do Solstício Real até a Terra em "21/Dez")
+      const earthRad = orbitDegToCanvasRad(m.orbitDeg);
+      const solsticeRad = orbitDegToCanvasRad(0);
+      if (Math.abs(m.driftDays) >= 0.3) {
+        const isPositiveDrift = m.driftDays > 0;
+        const clampedArcDays = Math.min(Math.abs(m.driftDays), TROPICAL_YEAR - 0.5);
+        const arcRadLen = (clampedArcDays / TROPICAL_YEAR) * Math.PI * 2;
+        const endArc = isPositiveDrift ? solsticeRad - arcRadLen : solsticeRad + arcRadLen;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, orbitR, solsticeRad, endArc, isPositiveDrift);
+        ctx.strokeStyle = Math.abs(m.driftDays) >= 9.5 ? '#f97316' : '#38bdf8';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+
+      // 6. Sol no centro com brilho
+      const sunGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 38);
+      sunGlow.addColorStop(0, 'rgba(254, 240, 138, 1)');
+      sunGlow.addColorStop(0.38, 'rgba(245, 158, 11, 0.65)');
+      sunGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef08a';
+      ctx.fill();
+
+      // 7. Terra na posição correspondente à data civil "21 de Dezembro"
+      const ex = cx + orbitR * Math.cos(earthRad);
+      const ey = cy + orbitR * Math.sin(earthRad);
+
+      // Raio ligando Sol à Terra
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Halo da Terra
+      const earthGlow = ctx.createRadialGradient(ex, ey, 3, ex, ey, 19);
+      earthGlow.addColorStop(0, 'rgba(56, 189, 248, 0.75)');
+      earthGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = earthGlow;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 19, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Esfera da Terra
+      ctx.beginPath();
+      ctx.arc(ex, ey, 10, 0, Math.PI * 2);
+      ctx.fillStyle = '#0284c7';
+      ctx.fill();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Detalhe continente verde sutil na Terra
+      ctx.beginPath();
+      ctx.arc(ex - 2.5, ey + 1.5, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#22c55e';
+      ctx.fill();
+
+      // 8. Lua orbitando a Terra (se camada Metônica estiver ativa)
+      if (state.showMetonicLayer) {
+        const moonOrbitR = 22;
+        ctx.beginPath();
+        ctx.arc(ex, ey, moonOrbitR, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Posição angular da Lua relativa à linha Sol-Terra conforme fase sinódica
+        // phaseFrac = 0.5 (Cheia) => lado oposto ao Sol
+        const sunToEarthAngle = Math.atan2(ey - cy, ex - cx);
+        const moonAngle = sunToEarthAngle + (m.phaseFrac - 0.5) * Math.PI * 2;
+        const mx = ex + moonOrbitR * Math.cos(moonAngle);
+        const my = ey + moonOrbitR * Math.sin(moonAngle);
+
+        ctx.beginPath();
+        ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#fef08a';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Etiqueta flutuante "21/Dez" acompanhando a Terra
+      const tagDist = state.showMetonicLayer ? 34 : 24;
+      const tx = ex + tagDist * Math.cos(earthRad);
+      const ty = ey + tagDist * Math.sin(earthRad);
+      const pillText = '"21/Dez"';
+      ctx.font = '800 11px Inter, sans-serif';
+      const tw = ctx.measureText(pillText).width + 12;
+      const th = 20;
+      const px = Math.max(8, Math.min(w - tw - 8, tx - tw / 2));
+      const py = Math.max(8, Math.min(h - th - 8, ty - th / 2));
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(px, py, tw, th, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pillText, px + tw / 2, py + th / 2 + 0.5);
+    }
+
+    /**
+     * Atualiza o banner contextual para marcos históricos/climáticos marcantes.
+     */
+    function updateEventBanner(m) {
+      const yrs = Math.round(state.yearsElapsed);
+      const absDrift = Math.abs(m.driftDays);
+      let show = false;
+      let icon = '⚠️';
+      let title = '';
+      let desc = '';
+      let showReformBtn = false;
+      let style = 'bg-amber-500/15 border-amber-500/45 text-amber-100';
+
+      if (state.calendarId === 'julian' && m.driftDays >= 8.5) {
+        show = true;
+        icon = '📜';
+        title = `Crise do Calendário Juliano (+${m.driftDays.toFixed(1).replace('.', ',')} dias de erro!)`;
+        desc = `Após ${yrs.toLocaleString('pt-BR')} anos, o erro de 11 min/ano deslocou o Solstício/Equinócio em ~${Math.round(m.driftDays)} dias. Em 1582, o Papa Gregório XIII corrigiu isso suprimindo 10 dias e adotando a regra 97/400!`;
+        showReformBtn = true;
+        style = 'bg-orange-500/20 border-orange-400/60 text-orange-100 reform-pulse';
+      } else if (m.seasonOnDec21.short === 'Inverno' && yrs > 0) {
+        show = true;
+        icon = '❄️';
+        title = `Inversão Climática: "21 de Dezembro" agora cai em pleno Inverno!`;
+        desc = `Sem sincronismo adequado com o ano trópico, a data civil se descolou do Solstício de Verão em ${m.driftDays.toFixed(1).replace('.', ',')} dias. O verão real agora ocorre em ${m.realSolsticeCivilDate.full}.`;
+        style = 'bg-sky-500/15 border-sky-400/50 text-sky-100';
+      } else if (state.showMetonicLayer && yrs > 0 && yrs % 19 === 0 && state.calendarId !== 'lunar') {
+        show = true;
+        icon = '🌕';
+        title = `Sincronismo do Ciclo Metônico (${yrs} anos = ${Math.round(m.lunations)} lunações)!`;
+        desc = `A cada 19 anos solares, a Lua volta quase exatamente à mesma fase (${(m.illumination * 100).toFixed(0)}% iluminada) na mesma data do ano — diferença de apenas ~2 horas por ciclo!`;
+        style = 'bg-emerald-500/15 border-emerald-400/50 text-emerald-100';
+      }
+
+      if (show) {
+        dom.eventBanner.className = `rounded-2xl px-4 py-3.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${style}`;
+        dom.eventIcon.textContent = icon;
+        dom.eventTitle.textContent = title;
+        dom.eventDesc.textContent = desc;
+        if (showReformBtn) dom.reformActionBtn.classList.remove('hidden');
+        else dom.reformActionBtn.classList.add('hidden');
+      } else {
+        dom.eventBanner.className = 'hidden';
+      }
+    }
+
+    /**
+     * Renderiza o Placar Comparativo simultâneo de todos os sistemas no ano atual.
+     */
+    function renderComparisonTable() {
+      const yrs = Math.round(state.yearsElapsed);
+      dom.tableYearTitle.textContent = `Ano ${yrs.toLocaleString('pt-BR')}`;
+
+      const order = ['fixed', 'lunar', 'julian', 'gregorian', 'persian', 'custom'];
+      dom.comparisonTableBody.innerHTML = order
+        .map((id) => {
+          const cal = CALENDARS[id];
+          const m = computeCalendarMetrics(id, state.yearsElapsed);
+          const isActive = id === state.calendarId;
+          const ruleTxt = typeof cal.rule === 'function' ? cal.rule() : cal.rule;
+          const driftSign = m.driftDays > 0.05 ? '+' : '';
+          const driftStr = `${driftSign}${m.driftDays.toFixed(1).replace('.', ',')} d`;
+
+          return `
+            <tr data-cal-row="${id}" class="cursor-pointer transition-colors ${isActive ? 'bg-amber-500/15 font-semibold' : 'hover:bg-slate-800/50'}">
+              <td class="px-3 py-2.5 whitespace-nowrap">
+                <span class="${isActive ? 'text-amber-300 font-bold' : 'text-white'}">${cal.name}</span>
+                ${isActive ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-bold">ATIVO</span>' : ''}
+              </td>
+              <td class="px-3 py-2.5 text-slate-300 tabular-nums whitespace-nowrap">${ruleTxt}</td>
+              <td class="px-3 py-2.5 text-slate-200 tabular-nums whitespace-nowrap">${m.calLen.toFixed(5).replace('.', ',')} d</td>
+              <td class="px-3 py-2.5 text-sky-300 tabular-nums whitespace-nowrap">${formatYearsPerDayError(m.errPerYear)}</td>
+              <td class="px-3 py-2.5 tabular-nums font-bold ${Math.abs(m.driftDays) >= 10 ? 'text-orange-400' : 'text-emerald-300'} whitespace-nowrap">${driftStr}</td>
+              <td class="px-3 py-2.5 ${m.seasonOnDec21.textClass} whitespace-nowrap">${m.seasonOnDec21.short}</td>
+            </tr>`;
+        })
+        .join('');
+
+      // Permite clicar em qualquer linha da tabela para selecionar o calendário
+      dom.comparisonTableBody.querySelectorAll('tr').forEach((row) => {
+        row.addEventListener('click', () => setCalendar(row.dataset.calRow));
+      });
+    }
+
+    /**
+     * Atualiza toda a interface, telemetria, HUD e canvas.
+     */
+    function updateUI() {
+      try {
+        const cal = CALENDARS[state.calendarId];
+        const yrs = Math.round(state.yearsElapsed);
+        const m = computeCalendarMetrics(state.calendarId, state.yearsElapsed);
+
+        // Badges e cabeçalhos
+        dom.activeSystemBadge.textContent = typeof cal.badge === 'function' ? cal.badge() : cal.badge;
+        dom.calendarInfoBox.innerHTML = `<strong class="text-white">${cal.name}:</strong> ${cal.desc}`;
+
+        // HUD do Canvas
+        dom.hudYears.textContent = `Ano ${yrs.toLocaleString('pt-BR')}`;
+        if (state.calendarId === 'julian' && yrs >= 1200 && yrs <= 1320) {
+          dom.hudEraLabel.textContent = 'Equivalente a 325 d.C. → 1582 d.C.';
+        } else if (yrs === 0) {
+          dom.hudEraLabel.textContent = 'Marco inicial: Solstício de Verão';
+        } else {
+          dom.hudEraLabel.textContent = `${Math.round(m.totalElapsedDays).toLocaleString('pt-BR')} dias decorridos`;
+        }
+
+        dom.hudSeasonNow.textContent = state.showTupiLayer
+          ? `${m.seasonOnDec21.tupi} (${m.seasonOnDec21.short})`
+          : m.seasonOnDec21.name;
+        dom.hudSeasonNow.className = `text-base sm:text-lg font-extrabold ${m.seasonOnDec21.textClass}`;
+        dom.hudAstroDate.textContent = `Céu real: ${m.astroDateOnDec21.short}`;
+
+        // Resumo de defasagem acima do slider
+        const driftSign = m.driftDays > 0.05 ? '+' : '';
+        dom.driftSummaryMini.textContent = `Defasagem: ${driftSign}${m.driftDays.toFixed(1).replace('.', ',')} dias`;
+
+        // Telemetria (4 cartões)
+        dom.statCalLen.textContent = `${m.calLen.toFixed(5).replace('.', ',')} d`;
+        dom.statErrYear.textContent = formatAnnualError(m.errPerYear);
+        dom.statDriftDays.textContent = `${driftSign}${m.driftDays.toFixed(1).replace('.', ',')} dias`;
+        dom.statRealSolstice.textContent = m.realSolsticeCivilDate.full;
+
+        // Painel de Fração Própria
+        dom.customKVal.textContent = String(state.customK);
+        dom.customNVal.textContent = String(state.customN);
+        const customLen = 365 + state.customK / Math.max(1, state.customN);
+        dom.customDecimalBadge.textContent = `${customLen.toFixed(5).replace('.', ',')} d`;
+
+        // HUD e painel Metônico / Lua
+        const illumPct = Math.round(m.illumination * 100);
+        dom.metonicSyncBadge.textContent = `${m.moonName} (${illumPct}%)`;
+        dom.hudMoonPhaseName.textContent = `${m.moonName} (${illumPct}%)`;
+        dom.hudLunations.textContent = `${m.lunations.toFixed(2).replace('.', ',')} lunações`;
+
+        if (state.calendarId === 'lunar') {
+          dom.metonicExplain.innerHTML =
+            'No calendário puramente <strong>lunar</strong>, a fase da Lua fica travada (sempre Cheia na data inicial), mas o ano perde ~10,88 dias em relação às estações solares.';
+        } else {
+          const cyclePos = yrs % 19;
+          dom.metonicExplain.innerHTML =
+            cyclePos === 0 && yrs > 0
+              ? `<strong class="text-emerald-300">Múltiplo de 19 anos!</strong> Passaram-se ${m.lunations.toFixed(2).replace('.', ',')} lunações — a Lua voltou quase exatamente à fase inicial (Ciclo Metônico).`
+              : `Posição no Ciclo Metônico: <strong>ano ${cyclePos} de 19</strong> (${m.lunations.toFixed(2).replace('.', ',')} lunações acumuladas). Clique em <strong>+19 (Metônico)</strong> para ver a Lua sincronizar!`;
+        }
+
+        if (state.showMetonicLayer) {
+          dom.moonHud.classList.remove('hidden');
+          drawMiniMoon(m.phaseFrac);
+        } else {
+          dom.moonHud.classList.add('hidden');
+        }
+
+        // Banner contextual
+        updateEventBanner(m);
+
+        // Desenhar órbita e atualizar tabela comparativa
+        drawOrbitCanvas(m);
+        renderComparisonTable();
+      } catch (err) {
+        console.error('Erro ao atualizar simulação:', err);
+      }
+    }
+
+    /**
+     * Seleciona o sistema de calendário e atualiza estilos dos botões.
+     */
+    function setCalendar(calId) {
+      if (!CALENDARS[calId]) return;
+      state.calendarId = calId;
+
+      document.querySelectorAll('.cal-btn').forEach((btn) => {
+        const active = btn.dataset.cal === calId;
+        if (active) {
+          btn.className = 'cal-btn text-left p-2.5 rounded-xl border transition-all bg-amber-500/15 border-amber-400 shadow-md';
+          btn.firstElementChild.className = 'text-xs font-bold text-amber-300';
+        } else {
+          btn.className = 'cal-btn text-left p-2.5 rounded-xl border transition-all bg-slate-950/70 border-slate-800 hover:border-slate-600';
+          btn.firstElementChild.className =
+            btn.dataset.cal === 'custom' ? 'text-xs font-bold text-emerald-300' : 'text-xs font-bold text-white';
+        }
+      });
+
+      if (calId === 'custom') {
+        dom.customFractionPanel.classList.remove('hidden');
+      } else {
+        dom.customFractionPanel.classList.add('hidden');
+      }
+
+      updateUI();
+    }
+
+    /**
+     * Atualiza visual dos botões de camadas (Tupi-Guarani e Ciclo Metônico).
+     */
+    function syncLayerButtons() {
+      if (state.showTupiLayer) {
+        dom.toggleTupiBtn.className = 'px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border bg-emerald-500/20 text-emerald-200 border-emerald-400/60 flex items-center gap-2';
+        dom.tupiDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+      } else {
+        dom.toggleTupiBtn.className = 'px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border bg-slate-950/70 text-slate-300 border-slate-700 hover:bg-slate-800 flex items-center gap-2';
+        dom.tupiDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400/40';
+      }
+
+      if (state.showMetonicLayer) {
+        dom.toggleMetonicBtn.className = 'px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border bg-sky-500/20 text-sky-200 border-sky-400/60 flex items-center gap-2';
+        dom.metonicDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]';
+      } else {
+        dom.toggleMetonicBtn.className = 'px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border bg-slate-950/70 text-slate-300 border-slate-700 hover:bg-slate-800 flex items-center gap-2';
+        dom.metonicDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400/40';
+      }
+    }
+
+    /**
+     * Controle do loop de animação da Máquina do Tempo.
+     */
+    function setPlaying(playing) {
+      state.isPlaying = playing;
+      if (playing) {
+        state.lastFrameTime = performance.now();
+        dom.playPauseBtn.innerHTML = '<span>⏸</span> Pausar';
+        dom.playPauseBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all shadow-md flex items-center gap-1.5';
+      } else {
+        state.targetStopYear = null;
+        dom.playPauseBtn.innerHTML = '<span>▶</span> Avançar Tempo';
+        dom.playPauseBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-all shadow-md shadow-emerald-500/20 flex items-center gap-1.5';
+      }
+    }
+
+    function animateLoop(now) {
+      if (state.isPlaying) {
+        const dt = Math.min(0.05, (now - state.lastFrameTime) / 1000);
+        state.lastFrameTime = now;
+        const speed = state.speeds[state.speedIndex];
+        state.yearsElapsed += speed * dt;
+
+        if (state.targetStopYear !== null && state.yearsElapsed >= state.targetStopYear) {
+          state.yearsElapsed = state.targetStopYear;
+          setPlaying(false);
+        } else if (state.yearsElapsed >= 4000) {
+          state.yearsElapsed = 4000;
+          setPlaying(false);
+          showToast('⏱️ Limite de 4.000 anos atingido! Clique em ↺ Ano 0 para reiniciar.');
+        }
+
+        dom.yearSlider.value = String(Math.round(state.yearsElapsed));
+        updateUI();
+      }
+      requestAnimationFrame(animateLoop);
+    }
+
+    /**
+     * Executa a Reforma Gregoriana ao vivo: muda para Gregoriano e ressincroniza para Ano 0.
+     */
+    function applyGregorianReform() {
+      setPlaying(false);
+      setCalendar('gregorian');
+      state.yearsElapsed = 0;
+      dom.yearSlider.value = '0';
+      updateUI();
+      showToast('📜 Reforma de 1582 aplicada! Os 10 dias foram corrigidos e a nova regra 97/400 foi ativada.');
+    }
+
+    /**
+     * Executa os 4 desafios prontos do Roteiro POE.
+     */
+    function runPoeChallenge(id) {
+      dom.poeModal.classList.add('hidden');
+      dom.poeModal.classList.remove('flex');
+      setPlaying(false);
+
+      if (id === '1') {
+        // Fixo 365 dias -> 754 anos (Natal cai no Solstício de Inverno!)
+        state.showTupiLayer = false;
+        syncLayerButtons();
+        setCalendar('fixed');
+        state.yearsElapsed = 0;
+        dom.yearSlider.value = '0';
+        state.speedIndex = 2; // 200 anos/s
+        dom.speedBtn.textContent = `${state.speeds[state.speedIndex]} anos/s`;
+        state.targetStopYear = 754;
+        setPlaying(true);
+        showToast('❄️ Desafio 1: avançando 754 anos sem bissextos — observe "21/Dez" escorregar até o Inverno!');
+      } else if (id === '2') {
+        // Juliano -> 1257 anos (325 d.C. até 1582 = +9,8 dias)
+        state.showTupiLayer = false;
+        syncLayerButtons();
+        setCalendar('julian');
+        state.yearsElapsed = 0;
+        dom.yearSlider.value = '0';
+        state.speedIndex = 3; // 500 anos/s
+        dom.speedBtn.textContent = `${state.speeds[state.speedIndex]} anos/s`;
+        state.targetStopYear = 1257;
+        setPlaying(true);
+        showToast('📜 Desafio 2: simulando 1.257 anos do Calendário Juliano (325 d.C. → 1582)...');
+      } else if (id === '3') {
+        // Fração contínua 31/128 em 3.500 anos
+        state.customK = 31;
+        state.customN = 128;
+        dom.customK.value = '31';
+        dom.customN.value = '128';
+        setCalendar('custom');
+        state.yearsElapsed = 3500;
+        dom.yearSlider.value = '3500';
+        updateUI();
+        showToast('🏆 Desafio 3: compare no placar abaixo 31/128 (0,0 d de erro!) contra Gregoriano e Juliano em 3.500 anos!');
+      } else if (id === '4') {
+        // Lunar + Camadas Tupi & Metônico em 33 anos
+        state.showTupiLayer = true;
+        state.showMetonicLayer = true;
+        syncLayerButtons();
+        setCalendar('lunar');
+        state.yearsElapsed = 0;
+        dom.yearSlider.value = '0';
+        state.speedIndex = 0; // 15 anos/s para ver o giro lunar suavemente
+        dom.speedBtn.textContent = `${state.speeds[state.speedIndex]} anos/s`;
+        state.targetStopYear = 33;
+        setPlaying(true);
+        showToast('🌕 Desafio 4: veja o calendário lunar dar uma volta completa pelo Arajere Tupi-Guarani em 33 anos!');
+      }
+    }
+
+    /**
+     * Inicialização no evento window.onload.
+     */
+    window.onload = function () {
+      // Mapear elementos do DOM
+      const ids = [
+        'orbitCanvas', 'orbitCanvasWrap', 'moonMiniCanvas', 'moonHud',
+        'hudYears', 'hudEraLabel', 'hudSeasonNow', 'hudAstroDate',
+        'hudMoonPhaseName', 'hudLunations', 'activeSystemBadge',
+        'yearSlider', 'driftSummaryMini', 'playPauseBtn', 'speedBtn', 'resetBtn',
+        'customFractionPanel', 'customK', 'customN', 'customKVal', 'customNVal', 'customDecimalBadge',
+        'calendarInfoBox', 'statCalLen', 'statErrYear', 'statDriftDays', 'statRealSolstice',
+        'metonicSyncBadge', 'metonicExplain', 'tableYearTitle', 'comparisonTableBody',
+        'eventBanner', 'eventIcon', 'eventTitle', 'eventDesc', 'reformActionBtn',
+        'toggleTupiBtn', 'tupiDot', 'toggleMetonicBtn', 'metonicDot',
+        'toastBox', 'poeModal', 'openPoeBtn', 'closePoeBtn',
+      ];
+      ids.forEach((id) => (dom[id] = document.getElementById(id)));
+
+      // Botões de calendários
+      document.querySelectorAll('.cal-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setCalendar(btn.dataset.cal));
+      });
+
+      // Slider de anos
+      dom.yearSlider.addEventListener('input', (e) => {
+        setPlaying(false);
+        state.yearsElapsed = parseInt(e.target.value, 10);
+        updateUI();
+      });
+
+      // Play / Pause / Velocidade / Reset
+      dom.playPauseBtn.addEventListener('click', () => {
+        if (state.yearsElapsed >= 4000) {
+          state.yearsElapsed = 0;
+          dom.yearSlider.value = '0';
+        }
+        state.targetStopYear = null;
+        setPlaying(!state.isPlaying);
+      });
+
+      dom.speedBtn.addEventListener('click', () => {
+        state.speedIndex = (state.speedIndex + 1) % state.speeds.length;
+        dom.speedBtn.textContent = `${state.speeds[state.speedIndex]} anos/s`;
+      });
+
+      dom.resetBtn.addEventListener('click', () => {
+        setPlaying(false);
+        state.yearsElapsed = 0;
+        dom.yearSlider.value = '0';
+        updateUI();
+      });
+
+      // Botões de saltos temporais (+1, +19, +100, +500, +1000)
+      document.querySelectorAll('.jump-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setPlaying(false);
+          const delta = parseInt(btn.dataset.jump, 10);
+          state.yearsElapsed = Math.min(4000, Math.round(state.yearsElapsed) + delta);
+          dom.yearSlider.value = String(state.yearsElapsed);
+          if (delta === 19 && !state.showMetonicLayer) {
+            state.showMetonicLayer = true;
+            syncLayerButtons();
+          }
+          updateUI();
+        });
+      });
+
+      // Sliders da fração própria (k / N)
+      dom.customK.addEventListener('input', (e) => {
+        state.customK = parseInt(e.target.value, 10);
+        updateUI();
+      });
+      dom.customN.addEventListener('input', (e) => {
+        state.customN = Math.max(1, parseInt(e.target.value, 10));
+        updateUI();
+      });
+
+      // Presets de frações contínuas
+      document.querySelectorAll('.cf-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.customK = parseInt(btn.dataset.k, 10);
+          state.customN = parseInt(btn.dataset.n, 10);
+          dom.customK.value = String(state.customK);
+          dom.customN.value = String(state.customN);
+          updateUI();
+        });
+      });
+
+      // Camadas (Tupi-Guarani e Ciclo Metônico)
+      dom.toggleTupiBtn.addEventListener('click', () => {
+        state.showTupiLayer = !state.showTupiLayer;
+        syncLayerButtons();
+        updateUI();
+        if (state.showTupiLayer) {
+          showToast('🌿 Roda Tupi-Guarani (Arajere) ativada! Veja as 12 luas e as Plêiades (Ceuci).');
+        }
+      });
+
+      dom.toggleMetonicBtn.addEventListener('click', () => {
+        state.showMetonicLayer = !state.showMetonicLayer;
+        syncLayerButtons();
+        updateUI();
+        if (state.showMetonicLayer) {
+          showToast('🌕 Ciclo Metônico ativado! Clique em "+19 (Metônico)" para ver a fase da Lua sincronizar.');
+        }
+      });
+
+      // Botão da Reforma Gregoriana de 1582
+      dom.reformActionBtn.addEventListener('click', applyGregorianReform);
+
+      // Modal Desafios POE
+      dom.openPoeBtn.addEventListener('click', () => {
+        dom.poeModal.classList.remove('hidden');
+        dom.poeModal.classList.add('flex');
+      });
+      dom.closePoeBtn.addEventListener('click', () => {
+        dom.poeModal.classList.add('hidden');
+        dom.poeModal.classList.remove('flex');
+      });
+      dom.poeModal.addEventListener('click', (e) => {
+        if (e.target === dom.poeModal) {
+          dom.poeModal.classList.add('hidden');
+          dom.poeModal.classList.remove('flex');
+        }
+      });
+      document.querySelectorAll('.run-challenge').forEach((btn) => {
+        btn.addEventListener('click', () => runPoeChallenge(btn.dataset.challenge));
+      });
+
+      // Redimensionamento responsivo do canvas
+      window.addEventListener('resize', updateUI);
+
+      // Inicialização visual e início do loop de animação
+      syncLayerButtons();
+      setCalendar('julian');
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
